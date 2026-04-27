@@ -12,10 +12,10 @@
  * under the License.
  */
 const 	{signRequest, executeRequest, buildUnsignedB2BRequest, buildHeader} = require('./soap');
-const	libxmljs = require("libxmljs");	
+const	libxmljs = require("libxmljs2");	
 const 	namespaces = require('./namespaces');
-const	moment = require('moment');
-let 	guid = require('uuid').v4;
+const	{ fmt, fmtNow } = require('../date-util');
+let 	guid = require('crypto').randomUUID;
 
 let		processMimeMultipart	= require('./mime-multipart').getAttachment;
 let		xop						= require('./mime-multipart').xop;
@@ -35,14 +35,14 @@ let getDocumentList = ({product, user, organisation}, patient, options) => {
 	let serviceStopTimeToFilter = options.serviceStopTimeTo ? `
 	<Slot name="$XDSDocumentEntryServiceStopTimeTo">
 		<ValueList>
-			<Value>${typeof options.serviceStopTimeTo === "string" ? options.serviceStopTimeTo : moment(options.serviceStopTimeTo).format("YYYYMMDD") }235959</Value>
+			<Value>${typeof options.serviceStopTimeTo === "string" ? options.serviceStopTimeTo : fmt(options.serviceStopTimeTo, "yyyyMMdd") }235959</Value>
 		</ValueList>
 	</Slot>` : "";
 
 	let serviceStopTimeFromFilter = options.serviceStopTimeFrom ? `
 	<Slot name="$XDSDocumentEntryServiceStopTimeFrom">
 		<ValueList>
-			<Value>${typeof options.serviceStopTimeFrom === "string" ? options.serviceStopTimeFrom : moment(options.serviceStopTimeFrom).format("YYYYMMDD") }000000</Value>
+			<Value>${typeof options.serviceStopTimeFrom === "string" ? options.serviceStopTimeFrom : fmt(options.serviceStopTimeFrom, "yyyyMMdd") }000000</Value>
 		</ValueList>
 	</Slot>` : "";
 
@@ -616,7 +616,7 @@ let uploadDocument = ({product, user, organisation}, patient, document) => {
 			}else if (item.source === 'constant'){
 				return `<Slot name="${item.name}"><ValueList><Value>${document.metadata[item.name]}</Value></ValueList></Slot>`	
 			}else if (item.source === 'now'){
-				return `<Slot name="${item.name}"><ValueList><Value>${moment().format('YYYYMMDDHHmmss')}</Value></ValueList></Slot>`	
+				return `<Slot name="${item.name}"><ValueList><Value>${fmtNow('yyyyMMddHHmmss')}</Value></ValueList></Slot>`	
 			}else{
 				return "oh no"  + 
 				JSON.stringify(item);

@@ -1,19 +1,20 @@
-let		moment 							= require('moment');
+const	{ fmt, earliest, latest } = require('../date-util');
 let		crypto 							= require('crypto');
 let 	createHl7DataType 				= require('../my-health-record/hl7').createHl7DataType;
-const	mapPathologyToCommonObjectMap 	= require('./pathology-common-object-mapping');
+const	mapDiagnosticImagingToCommonObjectMap 	= require('./diagnostic-imaging-common-object-mapping');
 
-let pathologyReportMetadata = (documentObject, package) => {
+let diagnosticImagingReportMetadata = (documentObject, package) => {
 	
 	let shasum = crypto.createHash('sha1');
-	const documentDetails = mapPathologyToCommonObjectMap(documentObject);
+	const documentDetails = mapDiagnosticImagingToCommonObjectMap(documentObject);
+	const imageDates = documentDetails.report.diagnosticImagingResults.map(test => test.imageDateTime);
 	
 	shasum.update(package);
 	return {
-		name: 					'Pathology Report',
-		creationTime:			moment(documentDetails.commonElements.authorTime).format("YYYYMMDDHHmmss"),
-		serviceStartTime: 		moment(documentDetails.report.diagnosticImagingResults.map(test => test.imageDateTime).reduce((latestDate, date, ) => latestDate.MeasureDate > date.MeasureDate ? latestDate : date)).format("YYYYMMDDHHmmss"),
-		serviceStopTime: 		moment(documentDetails.report.diagnosticImagingResults.map(test => test.imageDateTime).reduce((latestDate, date, ) => latestDate.MeasureDate > date.MeasureDate ? latestDate : date)).format("YYYYMMDDHHmmss"),
+		name: 					'Diagnostic Imaging Report',
+		creationTime:			fmt(documentDetails.commonElements.authorTime, 'yyyyMMddHHmmss'),
+		serviceStartTime: 		fmt(earliest(imageDates), 'yyyyMMddHHmmss'),
+		serviceStopTime: 		fmt(latest(imageDates), 'yyyyMMddHHmmss'),
 		sourcePatientId: 		`${documentDetails.patient.ihi}^^^&amp;1.2.36.1.2001.1003.0&amp;ISO`,	//todo:  the amps might need to be xml escaped like in the philware examples 8003608666885561^^^&amp;1.2.36.1.2001.1003.0&amp;ISO.
 		hash: 					shasum.digest('base64'),
 		size: 					package.byteLength,
@@ -39,4 +40,4 @@ let pathologyReportMetadata = (documentObject, package) => {
 	};
 };
 
-module.exports = pathologyReportMetadata;
+module.exports = diagnosticImagingReportMetadata;

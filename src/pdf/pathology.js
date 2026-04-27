@@ -12,8 +12,9 @@
  * under the License.
  */
 const PDFDocument = require('pdfkit');
-const	moment = require('moment');
+const	{ fmt } = require('../date-util');
 const mapPathologyToCommonObjectMap = require('../cda/pathology-common-object-mapping');
+const path = require('path');
 
 let 	cda		= require('../cda/common-cda');
 const fs = require('fs');
@@ -22,6 +23,8 @@ let renderCodeText = cda.renderCodeText;
 const flattenName	= cda.flattenName;
 
 const { Writable } = require('stream');
+const openSansBold = path.join(__dirname, 'fonts', 'opensans', 'ttfs', 'OpenSans-Bold.ttf');
+const openSansRegular = path.join(__dirname, 'fonts', 'opensans', 'ttfs', 'OpenSans-Regular.ttf');
 
 
 
@@ -57,13 +60,13 @@ let pathologyReportPdf = (documentObject) => {
 				"leftColumn": [
 					{key: "Patient", value: flattenName(documentDetails.patient.name)},
 					{key: "Address", value: `${documentDetails.patient.addresses[0].streetAddressLine[0]}, ${documentDetails.patient.addresses[0].city}`},
-					{key: "DOB", value: `${moment(documentDetails.patient.birthTime).format("DD-MMM-YYYY")}`},
+					{key: "DOB", value: `${fmt(documentDetails.patient.birthTime, 'dd-MMM-yyyy')}`},
 					{key: "Sex", value: `${documentDetails.patient.sex.toUpperCase() === "M" ? "Male" : documentDetails.patient.sex.toUpperCase() === "F" ? "Female" : documentDetails.patient.sex}`},
 					{key: "IHI", value: `${documentDetails.patient.ihi}`}
 				],
 				"middleColumn": [
 					{key: "Referrer", value: flattenName(documentDetails.referrer.name)},
-					{key: "Request Date", value: `${moment(documentDetails.referrerDateTime).format("DD-MMM-YYYY")}`}
+					{key: "Request Date", value: `${fmt(documentDetails.referrerDateTime, 'dd-MMM-yyyy')}`}
 				],
 				"rightColumn": [
 	//				{key: "Collected", value: `${documentDetails.specimen.collectionDate.format("DD-MMM-YYYY")}`},
@@ -98,7 +101,7 @@ let pathologyReportPdf = (documentObject) => {
 				complete();
 
 			},
-			finish: (chunk, encoding, callback) => console.log("finish", chunk, encoding, callback),
+			finish: () => {},
 			final: (callback) => {
 				try {
 					resolve(Buffer.concat(pdfBufferArray));
@@ -108,7 +111,7 @@ let pathologyReportPdf = (documentObject) => {
 				}
 				callback();
 			},
-			destroy: (chunk, encoding, callback) => console.log("destroy", chunk, encoding, callback),
+			destroy: () => {},
 			
 
 		});
@@ -135,12 +138,12 @@ let pathologyReportPdf = (documentObject) => {
 
 				if (field) {
 					if (index === 0){	//top of each column is bolded
-						page.font('pdf/fonts/opensans/ttfs/OpenSans-Bold.ttf').fontSize(15)
+						page.font(openSansBold).fontSize(15)
 						.text(`${paperLayout.header[column][index].key}:`, coordinates[column].x, coordinates[column].y  + alignments.headerAdjustmint + (alignments.lineSpacing * index+1) , {lineBreak: false})
 						.text(`${paperLayout.header[column][index].value}`, coordinates[column].x + alignments.keyValueSpacing, coordinates[column].y + alignments.headerAdjustmint + (alignments.lineSpacing * index+1) , {lineBreak: false} )
 				
 					}else{				//the other columns have no bolding
-						page.font('pdf/fonts/opensans/ttfs/OpenSans-Regular.ttf').fontSize(10)
+						page.font(openSansRegular).fontSize(10)
 						.text(`${paperLayout.header[column][index].key}:`, coordinates[column].x, coordinates[column].y+ (alignments.lineSpacing * index+1), {lineBreak: false} )
 						.text(`${paperLayout.header[column][index].value}`, coordinates[column].x + alignments.keyValueSpacing, coordinates[column].y+ (alignments.lineSpacing * index+1), {lineBreak: false} )
 					}

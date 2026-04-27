@@ -1,4 +1,4 @@
-let		moment = require('moment');
+const	{ fmt, earliest, latest } = require('../date-util');
 let		crypto = require('crypto');
 let 	createHl7DataType = require('../my-health-record/hl7').createHl7DataType;
 const	mapPathologyToCommonObjectMap 	= require('./pathology-common-object-mapping');
@@ -7,14 +7,14 @@ let pathologyReportMetadata = (documentObject, package) => {
 
 	let shasum = crypto.createHash('sha1');
 	const documentDetails = mapPathologyToCommonObjectMap(documentObject);
-
+	const collectionDates = documentDetails.report.tests.map(test => test.collectionDate);
 
 	shasum.update(package);
 	return {
 		name: 					'Pathology Report',
-		creationTime:			moment(documentDetails.commonElements.authorTime).format("YYYYMMDDHHmmss"),
-		serviceStartTime: 		moment(documentDetails.report.tests.map(test => test.collectionDate).reduce((latestDate, date, ) => latestDate.MeasureDate > date.MeasureDate ? latestDate : date)).format("YYYYMMDDHHmmss"),
-		serviceStopTime: 		moment(documentDetails.report.tests.map(test => test.collectionDate).reduce((latestDate, date, ) => latestDate.MeasureDate > date.MeasureDate ? latestDate : date)).format("YYYYMMDDHHmmss"),
+		creationTime:			fmt(documentDetails.commonElements.authorTime, 'yyyyMMddHHmmss'),
+		serviceStartTime: 		fmt(earliest(collectionDates), 'yyyyMMddHHmmss'),
+		serviceStopTime: 		fmt(latest(collectionDates), 'yyyyMMddHHmmss'),
 		sourcePatientId: 		`${documentDetails.patient.ihi}^^^&amp;1.2.36.1.2001.1003.0&amp;ISO`,	//todo:  the amps might need to be xml escaped like in the philware examples 8003608666885561^^^&amp;1.2.36.1.2001.1003.0&amp;ISO.
 		hash: 					shasum.digest('base64'),
 		size: 					package.byteLength,

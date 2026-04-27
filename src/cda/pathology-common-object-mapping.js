@@ -1,4 +1,4 @@
-let 	guid	= require('uuid').v4;
+let 	guid	= require('crypto').randomUUID;
 
 
 let mapPathologyToCommonObjectMap = documentObject => {

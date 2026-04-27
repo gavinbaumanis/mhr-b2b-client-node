@@ -1,4 +1,4 @@
-let		moment = require('moment');
+const	{ fmt } = require('../date-util');
 const	shasum = require('crypto').createHash('sha1');
 let createHl7DataType = require('../my-health-record/hl7').createHl7DataType;
 
@@ -6,9 +6,9 @@ let dispenseRecordMetadata = (dispense, package) => {
 	shasum.update(package);
 	return {
 		name: 					'eHealth Dispense Record',
-		creationTime:			moment(dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmss"),
-		serviceStartTime: 		moment(dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmss"),
-		serviceStopTime: 		moment(dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmss"),
+		creationTime:			fmt(dispense.dateTimeOfDispenseEvent, 'yyyyMMddHHmmss'),
+		serviceStartTime: 		fmt(dispense.dateTimeOfDispenseEvent, 'yyyyMMddHHmmss'),
+		serviceStopTime: 		fmt(dispense.dateTimeOfDispenseEvent, 'yyyyMMddHHmmss'),
 		sourcePatientId: 		`${dispense.patient.ihi}^^^&amp;1.2.36.1.2001.1003.0&amp;ISO`,	//todo:  the amps might need to be xml escaped like in the philware examples 8003608666885561^^^&amp;1.2.36.1.2001.1003.0&amp;ISO.
 		hash: 					shasum.digest('base64'),
 		size: 					package.byteLength,

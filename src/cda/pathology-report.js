@@ -1,5 +1,5 @@
-let 	guid	= require('uuid').v4;
-let 	moment	= require('moment');
+let 	guid	= require('crypto').randomUUID;
+const	{ fmt } = require('../date-util');
 let 	cda		= require('./common-cda');
 const 	crypto	= require('crypto');
 const	chalk	= require('chalk');
@@ -53,8 +53,8 @@ let generatePathologyTestComponent = test => {
 			  </thead>
 			  <tbody>
 				<tr>
-				<td >${moment(test.collectionDate).format("Do MMMM YYYY, hh:mm:ss a")}</td>
-				<td >${moment(test.observationDate).format("Do MMMM YYYY, hh:mm:ss a")}</td>
+				<td >${fmt(test.collectionDate, "do MMMM yyyy, hh:mm:ss a")}</td>
+				<td >${fmt(test.observationDate, "do MMMM yyyy, hh:mm:ss a")}</td>
 				<td>${renderCodeText(test.code)}</td>
 				<td>${renderCodeText(test.discipline)}</td>
 				<td>${renderCodeText(test.status)}</td>
@@ -84,14 +84,14 @@ let generatePathologyTestComponent = test => {
 				<observation classCode="OBS" moodCode="EVN">
 				<id root="${test.collectionDate.id ? test.collectionDate.id.root : guid()}" ${test.collectionDate.extension ? `extension="${test.collectionDate.extension}"` : ""} />
 				  <code code="102.16156" codeSystem="1.2.36.1.2001.1001.101" codeSystemName="NCTIS Data Components" displayName="Specimen" />
-				  <effectiveTime value="${moment(test.collectionDate).format("YYYYMMDDHHmmssZZ")}" />
+				  <effectiveTime value="${fmt(test.collectionDate, "yyyyMMddHHmmssxx")}" />
 				</observation>
 			  </entryRelationship>
 			  <entryRelationship typeCode="COMP">
 				<observation classCode="OBS" moodCode="EVN">
 				<id root="${test.status.id ? test.status.id.root : guid()}" ${test.status.extension ? `extension="${test.status.extension}"` : ""} />
 				  <code code="103.16605" codeSystem="1.2.36.1.2001.1001.101" codeSystemName="NCTIS Data Components" displayName="Pathology Test Result DateTime" />
-				  <effectiveTime value="${moment(test.observationDate).format("YYYYMMDDHHmmssZZ")}" />
+				  <effectiveTime value="${fmt(test.observationDate, "yyyyMMddHHmmssxx")}" />
 				</observation>
 			  </entryRelationship>
 			</observation>
@@ -114,7 +114,7 @@ return `<component>
 		  <thead><tr><th>Report DateTime</th><th>Report Name</th><th>Reporting Pathologist</th><th>Report Status</th></tr></thead>
 		  <tbody>
 			<tr>
-			  <td>${moment(documentDetails.report.date).format("Do MMMM YYYY, hh:mm:ss a")}</td>
+			  <td>${fmt(documentDetails.report.date, "do MMMM yyyy, hh:mm:ss a")}</td>
 			  <td>
 				<content><linkHtml href="${documentDetails.report.reportPdf.filename}" ID="_${guid()}">${documentDetails.report.name}</linkHtml></content>
 			  </td>
@@ -129,7 +129,7 @@ return `<component>
 	  </text>
 
 	  <author typeCode="AUT">
-		<time value="${moment(documentDetails.commonElements.authorTime).format("YYYYMMDDHHmmssZZ")}" />
+		<time value="${fmt(documentDetails.commonElements.authorTime, "yyyyMMddHHmmssxx")}" />
 			<assignedAuthor>
 				${documentDetails.config.authorOrganisationDetailsAssignedToAuthorPerson ? assignedPersonWithEmloyment(documentDetails.authorIndividual, documentDetails.authorOrganisation) : assignedPerson(documentDetails.authorIndividual)}
 			</assignedAuthor>
@@ -139,7 +139,7 @@ return `<component>
 		<id root="${documentDetails.report.id ? documentDetails.report.id : guid()}" />
 		<code code="102.16971" codeSystem="1.2.36.1.2001.1001.101" codeSystemName="NCTIS Data Components" displayName="Related Document" />
 			<effectiveTime>
-				<low value="${moment(documentDetails.report.date).format("YYYYMMDDHHmmssZZ")}" />
+				<low value="${fmt(documentDetails.report.date, "yyyyMMddHHmmssxx")}" />
 			</effectiveTime>
 			<entryRelationship typeCode="COMP">
 			<act classCode="ACT" moodCode="EVN">
@@ -206,7 +206,7 @@ let pathologyReport = (documentObject) => {
 		<id root="${documentDetails.commonElements.id}" />
 		${renderCode(documentDetails.config.documentCode)}
 		<title>${documentDetails.commonElements.title}</title>
-		<effectiveTime value="${moment(documentDetails.effectiveTime).format("YYYYMMDDHHmmssZZ")}" />
+		<effectiveTime value="${fmt(documentDetails.effectiveTime, "yyyyMMddHHmmssxx")}" />
 		<confidentialityCode nullFlavor="NA" />
 		<languageCode code="en-AU" />
 		${documentDetails.metadata.setId ? `<setId root="${documentDetails.metadata.setId}" />` : "" }
@@ -216,7 +216,7 @@ let pathologyReport = (documentObject) => {
 		${generatePatient(documentDetails.patient)}
 	</recordTarget>
 	<author typeCode="AUT">
-		<time value="${moment(documentDetails.commonElements.authorTime).format("YYYYMMDDHHmmssZZ")}" />
+		<time value="${fmt(documentDetails.commonElements.authorTime, "yyyyMMddHHmmssxx")}" />
 			<assignedAuthor>
 				${documentDetails.config.authorOrganisationDetailsAssignedToAuthorPerson ? assignedPersonWithEmloyment(documentDetails.authorIndividual, documentDetails.authorOrganisation) : assignedPerson(documentDetails.authorIndividual)}
 			</assignedAuthor>
@@ -234,7 +234,7 @@ let pathologyReport = (documentObject) => {
 		</assignedCustodian>
 	</custodian>
 	<legalAuthenticator>
-	<time value="${moment(documentDetails.commonElements.authorTime).format("YYYYMMDDHHmmssZZ")}" />
+	<time value="${fmt(documentDetails.commonElements.authorTime, "yyyyMMddHHmmssxx")}" />
 	<signatureCode code="S" />
 	<assignedEntity>
 	${assignedPerson(documentDetails.authorIndividual ? documentDetails.authorIndividual : documentDetails.legalAuthenticator )}
@@ -242,7 +242,7 @@ let pathologyReport = (documentObject) => {
 	</legalAuthenticator>
 
 	<participant typeCode="REF">
-	<time value="${moment(documentDetails.referrerDateTime).format("YYYYMMDDHHmmssZZ")}" />
+	<time value="${fmt(documentDetails.referrerDateTime, "yyyyMMddHHmmssxx")}" />
 	<associatedEntity classCode="ASSIGNED">
 	<id root="${guid()}" />
 

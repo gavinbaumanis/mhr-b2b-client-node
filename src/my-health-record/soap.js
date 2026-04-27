@@ -1,13 +1,10 @@
-const	guid = require('uuid').v4;
-const	moment = require('moment');
+const	guid = require('crypto').randomUUID;
+const	{ formatIsoNow } = require('../date-util');
 const	SignedXml = require('xml-crypto').SignedXml;
-const	fs = require('fs');
 const	endpoint = "b2b.ehealthvendortest.health.gov.au";
-const	request = require('request');
 const 	flattenName = require('../cda/common-cda').flattenName;
 
 const https = require('https');
-const axios = require('axios');
 
 let signRequest = (payload, organisation) => {
 	let sig = new SignedXml();
@@ -46,21 +43,13 @@ let buildHeader  = (product, user, organisation, patient, methodName) => {
 	if (!user.hpii && !user.id){
 		throw "User must have HPI-I or an id";
 	}
-	return `<s:Header><a:Action s:mustUnderstand="1">${methodName}</a:Action><h:PCEHRHeader xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xml:id="header-${guid()}"><User><IDType>${user.hpii ? "HPII" : "LocalSystemIdentifier"}</IDType><ID>${user.hpii ? user.hpii : user.id}</ID><userName>${flattenName(user.name[0])}</userName><useRoleForAudit>false</useRoleForAudit></User><ihiNumber>${patient.ihi}</ihiNumber><productType><vendor>${product.vendor}</vendor><productName>${product.name}</productName><productVersion>${product.version}</productVersion><platform>${product.platform}</platform></productType><clientSystemType>${product.clientSystemType}</clientSystemType><accessingOrganisation><organisationID>${organisation.hpio}</organisationID><organisationName>${organisation.name}</organisationName></accessingOrganisation></h:PCEHRHeader><h:signature xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0"></h:signature><h:timestamp xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xml:id="timestamp-${guid()}"><created>${moment().format()}</created></h:timestamp><a:MessageID>urn:uuid:${guid()}</a:MessageID><a:ReplyTo><a:Address>http://www.w3.org/2005/08/addressing/anonymous</a:Address></a:ReplyTo><a:From><a:Address>http://www.w3.org/2005/08/addressing/anonymous</a:Address></a:From><a:To s:mustUnderstand="1">http://www.w3.org/2005/08/addressing/anonymous</a:To></s:Header>`;
+	return `<s:Header><a:Action s:mustUnderstand="1">${methodName}</a:Action><h:PCEHRHeader xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xml:id="header-${guid()}"><User><IDType>${user.hpii ? "HPII" : "LocalSystemIdentifier"}</IDType><ID>${user.hpii ? user.hpii : user.id}</ID><userName>${flattenName(user.name[0])}</userName><useRoleForAudit>false</useRoleForAudit></User><ihiNumber>${patient.ihi}</ihiNumber><productType><vendor>${product.vendor}</vendor><productName>${product.name}</productName><productVersion>${product.version}</productVersion><platform>${product.platform}</platform></productType><clientSystemType>${product.clientSystemType}</clientSystemType><accessingOrganisation><organisationID>${organisation.hpio}</organisationID><organisationName>${organisation.name}</organisationName></accessingOrganisation></h:PCEHRHeader><h:signature xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0"></h:signature><h:timestamp xmlns="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xmlns:h="http://ns.electronichealth.net.au/pcehr/xsd/common/CommonCoreElements/1.0" xml:id="timestamp-${guid()}"><created>${formatIsoNow()}</created></h:timestamp><a:MessageID>urn:uuid:${guid()}</a:MessageID><a:ReplyTo><a:Address>http://www.w3.org/2005/08/addressing/anonymous</a:Address></a:ReplyTo><a:From><a:Address>http://www.w3.org/2005/08/addressing/anonymous</a:Address></a:From><a:To s:mustUnderstand="1">http://www.w3.org/2005/08/addressing/anonymous</a:To></s:Header>`;
 }
 
 let executeRequest = (organisation, urlPath, payload, responseHandler, options) => {
 	var fixedOptions = {
 		url: `https://${endpoint}/${urlPath}`,
 		method: 'POST',
-		agentOptions: {
-			cert: organisation.publicPem,
-			key: organisation.privatePem,
-			ca: organisation.ca,
-			securityOptions: 'SSL_OP_NO_SSLv3',
-			rejectUnauthorized: false
-
-		},
 		body: payload,
 		headers: {
 			'User-Agent':			'request',
@@ -72,44 +61,38 @@ let executeRequest = (organisation, urlPath, payload, responseHandler, options) 
 			'Host':					endpoint
 		}
 	};
-
-	const httpsAgent = new https.Agent({
+	const mergedOptions = {...fixedOptions, ...(options || {})};
+	const url = new URL(mergedOptions.url);
+	const bodyBuffer = Buffer.isBuffer(mergedOptions.body) ? mergedOptions.body : Buffer.from(mergedOptions.body || '');
+	const requestOptions = {
+		protocol: url.protocol,
+		hostname: url.hostname,
+		port: url.port || 443,
+		path: `${url.pathname}${url.search}`,
+		method: mergedOptions.method || 'POST',
+		headers: {
+			...mergedOptions.headers,
+			'Content-Length': bodyBuffer.length
+		},
 		cert: organisation.publicPem,
 		key: organisation.privatePem,
-		ca: organisation.ca
-		//,rejectUnauthorized: false
+		ca: organisation.ca,
+		rejectUnauthorized: false,
+		secureOptions: require('constants').SSL_OP_NO_SSLv3
+	};
+
+	const req = https.request(requestOptions, res => {
+		const chunks = [];
+		res.on('data', chunk => chunks.push(chunk));
+		res.on('end', () => {
+			const responseBodyBuffer = Buffer.concat(chunks);
+			const responseBody = mergedOptions.encoding === null ? responseBodyBuffer : responseBodyBuffer.toString();
+			responseHandler(null, { statusCode: res.statusCode, headers: res.headers }, responseBody);
+		});
 	});
-
-//	https.Agent({  })
-
-
-request({...fixedOptions, ...options}, responseHandler);
-
-/*request({...fixedOptions, ...options}, (error, response, body) => {
-
-	console.log("payload");
-	console.log(payload);
-	
-	console.log("error");
-	console.log(error);
-
-	console.log("response");
-	console.log(response);
-	
-	console.log("body");
-	console.log(body);
-
-});
-
-
-	axios.get(fixedOptions.url, { httpsAgent }).then(result => {
-		console.log(result);
-	})
-	.catch(error => {
-		console.error(error.toJSON())
-	});
-*/
-
+	req.on('error', error => responseHandler(error));
+	req.write(bodyBuffer);
+	req.end();
 }
 
 module.exports = {

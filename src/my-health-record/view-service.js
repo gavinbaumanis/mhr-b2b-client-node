@@ -13,11 +13,11 @@
  */
 
 const 	{signRequest, executeRequest, buildUnsignedB2BRequest, buildHeader} = require('./soap');
-const	libxmljs 				= require("libxmljs");
+const	libxmljs 				= require("libxmljs2");
 let		xop 					= require('./mime-multipart').xop;
 const 	async = require('async');
 const 	namespaces = require('./namespaces');
-const	moment = require('moment');
+const	{ earliest, latest } = require('../date-util');
 
 
 let stripPrefix = require("xml2js").processors.stripPrefix;
@@ -181,8 +181,8 @@ let getView = ({product, user, organisation}, patient, viewOptions) => {
 
 											pathologyReport.documentMetadata = {
 												"creationTime":			pathologyReport.reportInformation.cdaEffectiveTime,
-												"serviceStartTime": 	pathologyReport.pathologyTestResult.map(testResult => testResult.specimenCollectionDate).reduce((accumulator, currentValue) => moment(accumulator).isBefore(moment(currentValue)) ? accumulator : currentValue),
-												"serviceStopTime":		pathologyReport.pathologyTestResult.map(testResult => testResult.specimenCollectionDate).reduce((accumulator, currentValue) => moment(accumulator).isAfter(moment(currentValue)) ? accumulator : currentValue),
+												"serviceStartTime": 	earliest(pathologyReport.pathologyTestResult.map(testResult => testResult.specimenCollectionDate)),
+												"serviceStopTime":		latest(pathologyReport.pathologyTestResult.map(testResult => testResult.specimenCollectionDate)),
 												"repositoryUniqueId":	pathologyReport.reportInformation.documentLink.substring(6, pathologyReport.reportInformation.documentLink.indexOf("/")),
 												"authorInstitution": {
 													"hl7": `${pathologyReport.clinicalDocumentAuthor.healthcareProviderOrganisationName}^^^^^^^^^1.2.36.1.2001.1003.0.${pathologyReport.clinicalDocumentAuthor.healthcareProviderOrganisationIdentifier}`,
@@ -288,8 +288,8 @@ let getView = ({product, user, organisation}, patient, viewOptions) => {
 												
 											diagnosticImagingReport.documentMetadata = {
 												"creationTime":			diagnosticImagingReport.reportInformation.cdaEffectiveTime,
-												"serviceStartTime": 	diagnosticImagingReport.imagingExaminationResult.map(testResult => testResult.imagingServiceDateTime).reduce((accumulator, currentValue) => moment(accumulator).isBefore(moment(currentValue)) ? accumulator : currentValue),
-												"serviceStopTime":		diagnosticImagingReport.imagingExaminationResult.map(testResult => testResult.imagingServiceDateTime).reduce((accumulator, currentValue) => moment(accumulator).isAfter(moment(currentValue)) ? accumulator : currentValue),
+												"serviceStartTime": 	earliest(diagnosticImagingReport.imagingExaminationResult.map(testResult => testResult.imagingServiceDateTime)),
+												"serviceStopTime":		latest(diagnosticImagingReport.imagingExaminationResult.map(testResult => testResult.imagingServiceDateTime)),
 												"repositoryUniqueId":	diagnosticImagingReport.reportInformation.documentLink.substring(6, diagnosticImagingReport.reportInformation.documentLink.indexOf("/")),
 												"authorInstitution": {
 												"hl7": `${diagnosticImagingReport.clinicalDocumentAuthor.healthcareProviderOrganisationName}^^^^^^^^^1.2.36.1.2001.1003.0.${diagnosticImagingReport.clinicalDocumentAuthor.healthcareProviderOrganisationIdentifier}`,

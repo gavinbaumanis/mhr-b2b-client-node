@@ -1,5 +1,5 @@
-let 	guid 	= require('uuid').v4;
-let 	moment 	= require('moment');
+let 	guid 	= require('crypto').randomUUID;
+const	{ fmt } = require('../date-util');
 const 	crypto	= require('crypto');
 
 
@@ -219,7 +219,7 @@ return `<patientRole classCode="PAT">
 	<patient>
 		${patient.name.map(generateName).reduce((set, value) => `${set}${value}`)}
 		${renderAdministrativeGender(patient.administrativeGender)}
-		${patient.birthTime ? `<birthTime value="${moment(patient.birthTime).format("YYYYMMDDHHmmssZZ")}" />` : ""}
+		${patient.birthTime ? `<birthTime value="${fmt(patient.birthTime, "yyyyMMddHHmmssxx")}" />` : ""}
 			${renderEthnicCode(patient.ethnicGroupCode)}
 		${patient.multipleBirthInd 	?	`<ext:multipleBirthInd value="${patient.multipleBirthInd}" />`	: ""}
 		${patient.deceasedInd 		?	`<ext:deceasedInd value="${patient.deceasedInd}" />` 			: ""}

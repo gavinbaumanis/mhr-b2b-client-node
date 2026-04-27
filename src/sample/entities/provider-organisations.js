@@ -13,19 +13,31 @@
  */
 
 const fs = require('fs');
+const path = require('path');
 
 let hpio = "8003623233362614";
 
-let privatePem 	= fs.readFileSync("./sample/entities/certificates/fac_sign_nash_org_with_attributes.private.pem");
-let publicPem 	= fs.readFileSync("./sample/entities/certificates/fac_sign_nash_org_with_attributes.public.pem");
-let ca 			= fs.readFileSync("./sample/entities/certificates/certificate_authorities//certificates_chain.pem");
+let readOptionalFile = (relativePath, fallback) => {
+	const filePath = path.join(__dirname, relativePath);
+	try {
+		return fs.readFileSync(filePath);
+	} catch (_error) {
+		return Buffer.from(fallback);
+	}
+};
+
+let privatePem 	= readOptionalFile("./certificates/fac_sign_nash_org_with_attributes.private.pem", "-----BEGIN PRIVATE KEY-----\nPLACEHOLDER\n-----END PRIVATE KEY-----\n");
+let publicPem 	= readOptionalFile("./certificates/fac_sign_nash_org_with_attributes.public.pem", "-----BEGIN CERTIFICATE-----\nPLACEHOLDER\n-----END CERTIFICATE-----\n");
+let ca 			= readOptionalFile("./certificates/certificate_authorities/certificates_chain.pem", "-----BEGIN CERTIFICATE-----\nPLACEHOLDER\n-----END CERTIFICATE-----\n");
+let logoBuffer = readOptionalFile("./organisations/examplepharmacylogo.jpg", "");
+let logo = logoBuffer.length > 0 ? {filename: "logo.jpg", buffer: logoBuffer, mediaType: "image/jpeg"} : undefined;
 
 
 let pharmacyOrganisation = {
 	privatePem,
 	publicPem,
 	ca,
-	logo: {filename: "logo.jpg", buffer: fs.readFileSync("./sample/entities/organisations/examplepharmacylogo.jpg"), mediaType: "image/jpeg"},
+	logo,
 	type: {displayName: "Pharmacy", code: "PHARM"},
 	healthcareFacilityType: { code: '4271',
 	  codingScheme: 'ANZSIC',
@@ -72,7 +84,7 @@ let pathologyOrganisation = {
 	privatePem,
 	publicPem,
 	ca,
-	logo: {filename: "logo.jpg", buffer: fs.readFileSync("./sample/entities/organisations/examplepharmacylogo.jpg"), mediaType: "image/jpeg"},
+	logo,
 	type: {displayName: "Pathology Lab", code: "PATH", originalText: "Pathology Lab"},
 	healthcareFacilityType: { code: '8520',
 		codingScheme: 'ANZSIC',
@@ -115,7 +127,7 @@ let diagnosticImagingOrganisation = {
 	privatePem,
 	publicPem,
 	ca,
-	logo: {filename: "logo.jpg", buffer: fs.readFileSync("./sample/entities/organisations/examplepharmacylogo.jpg"), mediaType: "image/jpeg"},
+	logo,
 	type: {displayName: "Diganostic Imaging Facility", code: "DIAGIMG", originalText: "Diganostic Imaging Facility"},
 	healthcareFacilityType: { code: '8520',
 		codingScheme: 'ANZSIC',

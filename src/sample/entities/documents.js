@@ -13,7 +13,7 @@
  */
 
 let patient = require('./patients').FRANKHARDING
-let guid 	= require('uuid').v4;
+let guid 	= require('crypto').randomUUID;
 
 let providerIndividuals = require('./provider-individuals');
 let providerOrganisations = require('./provider-organisations');

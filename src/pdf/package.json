@@ -1,9 +1,11 @@
 {
   "name": "pdf",
-  "version": "0.0.1",
+  "version": "2.0.0",
   "description": "",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "dependencies": {
-    "moment": "^2.24.0",
-    "pdfkit": "^0.11.0"
+    "pdfkit": "^0.18.0"
   }
 }

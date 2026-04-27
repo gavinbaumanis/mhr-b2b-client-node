@@ -1,4 +1,3 @@
-const fur 		= require('fur');
 const crypto	= require('crypto');
 
 

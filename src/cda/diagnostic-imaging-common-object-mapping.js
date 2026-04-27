@@ -12,7 +12,7 @@
  * under the License.
  */
 
-let 	guid	= require('uuid').v4;
+let 	guid	= require('crypto').randomUUID;
 
 
 let mapDiagnisticImagingToCommonObjectMap = documentObject => {

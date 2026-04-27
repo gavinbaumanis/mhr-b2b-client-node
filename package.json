@@ -1,0 +1,23 @@
+{
+  "name": "mhr-b2b-client-node-monorepo",
+  "version": "2.0.0",
+  "description": "Example Node.js workspace for My Health Record B2B integration and CDA/PDF helpers (see src/package.json for the library package name).",
+  "private": true,
+  "workspaces": [
+    "src",
+    "src/pdf"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "postinstall": "npm rebuild libxmljs2",
+    "pretest": "npm rebuild libxmljs2",
+    "setup": "npm install --workspaces",
+    "test": "node scripts/run-tests.js",
+    "test:smoke": "npm rebuild libxmljs2 && node scripts/smoke-test.js",
+    "audit:scripts": "node scripts/check-dependency-install-scripts.js",
+    "verify:deps": "node scripts/verify-runtime-deps.js",
+    "rebuild:native": "npm rebuild libxmljs2"
+  }
+}

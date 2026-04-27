@@ -14,11 +14,9 @@
  * under the License.
  */
 
-const	libxmljs = require("libxmljs");	
+const	libxmljs = require("libxmljs2");	
 const 	namespaces = require('./namespaces');
-
-const	request = require('request');
-const	chalk = require('chalk');
+const https = require('https');
 
 let getAttachment = function(httpResponse, body) {
 
@@ -155,44 +153,55 @@ let xop = function(httpResponse, body) {
 
 
 let uploadDocumentMtom = (originalRequest, package, binaryContentId, organisation , processResponse ) => {
-
-
 	let strippedPayload = `${originalRequest.substring(0, originalRequest.indexOf('<Document id="DOCUMENT_SYMBOLICID_01" xmlns="urn:ihe:iti:xds-b:2007')+69)}<xop:Include href="cid:${binaryContentId}" xmlns:xop="http://www.w3.org/2004/08/xop/include"/>${originalRequest.substring(originalRequest.indexOf('</Document>'))}`;
-
-	request({
+	const boundary = `----MHRBoundary${Date.now()}`;
+	const part1Headers = [
+		`--${boundary}`,
+		'Content-Type: application/xop+xml;charset=utf-8;type="application/soap+xml"',
+		'Content-Transfer-Encoding: 8bit',
+		'',
+		''
+	].join('\r\n');
+	const part2Headers = [
+		`--${boundary}`,
+		`Content-ID: <${binaryContentId}>`,
+		'Content-Type: application/octet-stream',
+		'Content-Transfer-Encoding: binary',
+		'',
+		''
+	].join('\r\n');
+	const closingBoundary = `\r\n--${boundary}--\r\n`;
+	const multipartBody = Buffer.concat([
+		Buffer.from(part1Headers),
+		Buffer.from(strippedPayload),
+		Buffer.from('\r\n'),
+		Buffer.from(part2Headers),
+		Buffer.isBuffer(package) ? package : Buffer.from(package),
+		Buffer.from(closingBoundary)
+	]);
+	const requestOptions = {
+		hostname: 'b2b.ehealthvendortest.health.gov.au',
+		port: 443,
+		path: '/uploadDocument',
 		method: 'POST',
-		preambleCRLF: true,
-		postambleCRLF: true,
-		agentOptions: {
-			cert: organisation.publicPem,
-			key: organisation.privatePem,
-			ca: organisation.ca,
-			securityOptions: 'SSL_OP_NO_SSLv3',
-			rejectUnauthorized: false
-		},
 		headers: {
-			'MIME-Version': '1.0'
+			'MIME-Version': '1.0',
+			'Content-Type': `multipart/related; type="application/xop+xml"; boundary="${boundary}"`,
+			'Content-Length': multipartBody.length
 		},
-		'host': 'b2b.ehealthvendortest.health.gov.au',
-		'gzip' :true,
-		'chunked': true,
-		uri: 'https://b2b.ehealthvendortest.health.gov.au/uploadDocument',
-		multipart: [
-			{
-				'Content-Type': 'application/xop+xml;charset=utf-8;type="application/soap+xml"',
-				'Content-Transfer-Encoding': '8bit',
-				body: strippedPayload
-			},
-			{
-				'Content-ID': `<${binaryContentId}>`,
-				'Content-Type': 'application/octet-stream',
-				'Content-Transfer-Encoding': 'binary',
-				body: package,
-			}
-		]
-		},
-		processResponse	
-	);
+		cert: organisation.publicPem,
+		key: organisation.privatePem,
+		ca: organisation.ca,
+		rejectUnauthorized: false
+	};
+	const req = https.request(requestOptions, res => {
+		const chunks = [];
+		res.on('data', chunk => chunks.push(chunk));
+		res.on('end', () => processResponse(null, { statusCode: res.statusCode, headers: res.headers }, Buffer.concat(chunks)));
+	});
+	req.on('error', err => processResponse(err));
+	req.write(multipartBody);
+	req.end();
 }
 
 module.exports = {

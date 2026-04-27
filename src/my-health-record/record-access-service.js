@@ -1,5 +1,5 @@
 const 	{signRequest, executeRequest, buildUnsignedB2BRequest, buildHeader} = require('./soap');
-const	libxmljs = require("libxmljs");
+const	libxmljs = require("libxmljs2");
 
 
 let doesPCEHRExist = ({product, user, organisation}, patient) => {

@@ -12,7 +12,7 @@
  * under the License.
  */
 const 	{signRequest, executeRequest, buildUnsignedB2BRequest, buildHeader} = require('./soap');
-const	libxmljs = require("libxmljs");
+const	libxmljs = require("libxmljs2");
 
 
 let uploadDocument = ({product, user, organisation}, patient, document) => {

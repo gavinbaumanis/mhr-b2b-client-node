@@ -1,5 +1,5 @@
-let 	guid	= require('uuid').v4;
-let 	moment	= require('moment');
+let 	guid	= require('crypto').randomUUID;
+const	{ fmt, differenceInYears } = require('../date-util');
 let 	cda		= require('./common-cda');
 const 	crypto	= require('crypto');
 const	chalk	= require('chalk');
@@ -57,7 +57,7 @@ let dispenseRecord = (dispense) => {
 		<id root="${dispenseDetails.dispense.id}" />
 		<code code="100.16765" codeSystem="1.2.36.1.2001.1001.101" codeSystemName="NCTIS Data Components" displayName="PCEHR Dispense Record" />
 		<title>Medication Dispensed</title>
-		<effectiveTime value="${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmssZZ")}" />
+		<effectiveTime value="${fmt(dispenseDetails.dispense.dateTimeOfDispenseEvent, "yyyyMMddHHmmssxx")}" />
 		<confidentialityCode nullFlavor="NA" />
 		<languageCode code="en-AU" />
 		${dispenseDetails.metadata.setId ? `<setId root="${dispenseDetails.metadata.setId}" />` : "" }
@@ -66,7 +66,7 @@ let dispenseRecord = (dispense) => {
 		${generatePatient(dispenseDetails.patient)}
 	</recordTarget>
 	<author typeCode="AUT">
-		<time value="${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmssZZ")}" />
+		<time value="${fmt(dispenseDetails.dispense.dateTimeOfDispenseEvent, "yyyyMMddHHmmssxx")}" />
 		<assignedAuthor>
 			${assignedPerson(dispenseDetails.authorIndividual)}
 		</assignedAuthor>
@@ -84,7 +84,7 @@ let dispenseRecord = (dispense) => {
 		</assignedCustodian>
 	</custodian>
 	<legalAuthenticator>
-	<time value="${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmssZZ")}" />
+	<time value="${fmt(dispenseDetails.dispense.dateTimeOfDispenseEvent, "yyyyMMddHHmmssxx")}" />
 	<signatureCode code="S" />
 	<assignedEntity>
 	${assignedPerson(dispenseDetails.authorIndividual ? dispenseDetails.authorIndividual : dispenseDetails.legalAuthenticator )}
@@ -160,7 +160,7 @@ let dispenseRecord = (dispense) => {
 				</tr>
 				<tr>
 				<td>DateTime of Dispense Event</td>
-				<td>${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).format("Do MMMM YYYY, hh:mm:ss a")}</td>
+				<td>${fmt(dispenseDetails.dispense.dateTimeOfDispenseEvent, "do MMMM yyyy, hh:mm:ss a")}</td>
 				</tr>
 				<tr>
 					<td>Dispense Item Identifier</td>
@@ -186,7 +186,7 @@ let dispenseRecord = (dispense) => {
 				<sequenceNumber value="${dispenseDetails.dispense.numberOfThisDispense}" />
 				<supply classCode="SPLY" moodCode="EVN">
 					${renderId(dispenseDetails.dispense.dispenseItemIdentifier)}
-				<effectiveTime value="${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).format("YYYYMMDDHHmmssZZ")}" />
+				<effectiveTime value="${fmt(dispenseDetails.dispense.dateTimeOfDispenseEvent, "yyyyMMddHHmmssxx")}" />
 				<independentInd value="false" />
 				<product>
 					<manufacturedProduct>
@@ -260,7 +260,7 @@ let dispenseRecord = (dispense) => {
 			<tbody>
 				<tr>
 				<td>Age</td>
-				<td>${moment(dispenseDetails.dispense.dateTimeOfDispenseEvent).diff(dispenseDetails.patient.birthTime, "years")} Years old</td>
+				<td>${differenceInYears(dispenseDetails.dispense.dateTimeOfDispenseEvent, dispenseDetails.patient.birthTime)} Years old</td>
 				</tr>
 				</tbody>
 			</table>
